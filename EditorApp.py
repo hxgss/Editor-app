@@ -1,5 +1,7 @@
+import webbrowser
 from tkinter import *
 from tkinter import filedialog, messagebox
+
 
 class EditorApp:
     def __init__(self, master):
@@ -49,32 +51,55 @@ class EditorApp:
     def new_save_file(self):
         self.filename.set('')
         self.text_area.delete(1.0, END)
-        self.save_file()
+        self.text_area.edit_reset()
 
     def open_file(self):
+        file_path = filedialog.askopenfilename()
+
+        if not file_path:
+            return
+
         try:
-            self.text_area.delete(1.0, END)
-            self.file_path = filedialog.askopenfilename()
-            self.get_file_name = self.file_path if self.file_path else ''
-            if self.file_path:
-                with open(self.file_path, 'r') as f:
-                    content = f.read()
-                self.text_area.insert(1.0, content)
-                self.filename.set(self.get_file_name)
-        except:
+            with open(file_path, 'r', encoding='utf-8') as f:
+                content = f.read()
+        except OSError:
             messagebox.showerror("Error", "Could not open file")
+            return
+
+        self.text_area.delete(1.0, END)
+        self.text_area.insert(1.0, content)
+        self.text_area.edit_reset()
+        self.filename.set(file_path)
 
     def save_file(self):
-        filedialog.asksaveasfilename()
+        path = filedialog.asksaveasfilename(
+            defaultextension=".txt",
+            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+        )
+
+        if not path:
+            return
+
+        self.filename.set(path)
+        self.save_to_file()
 
     def save_to_file(self):
-        with open(self.filename.get(), 'w') as f:
-            f.write(self.text_area.get(1.0, END))
-        self.filename.set(self.filename.get())
+        if not self.filename.get():
+            self.save_file()
+            return
+
+        try:
+            with open(self.filename.get(), 'w', encoding='utf-8') as f:
+                f.write(self.text_area.get(1.0, END))
+        except OSError:
+            messagebox.showerror("Error", "Could not save file")
 
     def close_file(self):
-        self.save_to_file()
+        if self.filename.get():
+            self.save_to_file()
+
         self.text_area.delete(1.0, END)
+        self.text_area.edit_reset()
         self.filename.set('')
 
     def quit_app(self):
@@ -92,10 +117,10 @@ class EditorApp:
             self.text_area.edit_redo()
         except TclError:
             pass
-    
+
     def cut(self):
         self.text_area.event_generate("<<Cut>>")
-    
+
     def copy(self):
         self.text_area.event_generate("<<Copy>>")
 
@@ -104,20 +129,33 @@ class EditorApp:
 
     # Help Menu Commands
     def about_popup(self):
-        messagebox.showinfo("About", f"This editor is a test app for the implementation of the menu bar.")
+        messagebox.showinfo("About", "A simple text editor built with Python and Tkinter.")
 
     def updates_check(self):
-        messagebox.showinfo("Updates", f"This editor is up to date.")
+        messagebox.showinfo("Updates", "No update check is built into this app.")
 
     def bug_report(self):
         self.bugwin = Toplevel(self.master)
         self.bugwin.title("Bug Report")
+
         self.label = Label(self.bugwin, text='Describe the bug')
         self.label.pack()
-        self.entry = Entry(self.bugwin, textvariable=self.filename)
+
+        self.bug_text = StringVar()
+        self.entry = Entry(self.bugwin, textvariable=self.bug_text)
         self.entry.pack()
-        self.button = Button(self.bugwin, text='Send report', command=self.bugwin.destroy)
+
+        self.button = Button(
+            self.bugwin,
+            text='Open GitHub Issues',
+            command=self.open_bug_report,
+        )
         self.button.pack()
+
+    def open_bug_report(self):
+        webbrowser.open("https://github.com/hxgss/Editor-app/issues/new")
+        self.bugwin.destroy()
+
 
 if __name__ == "__main__":
     root = Tk()
